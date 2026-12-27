@@ -3,8 +3,47 @@
 > **Academic Project & Community Service Project (CSP) Documentation**  
 > **Course / Review:** Community Service Project (CSP) / Capstone Project Review  
 > **Target Audience:** College Review Committee, Project Guides, Municipal Evaluators, and Developers  
-> **Repository:** [CIVICAPP](file:///d:/CIVICAPP)  
-> **Latest Release:** Android APK v3.0.0 (`/apks/civicconnect-v3.0.0.apk`) & React Admin Dashboard  
+> **Repository:** https://github.com/SASUKE777868/civicconnect  
+> **Live Web Portal & APK Download:** https://civicconnect-gis-command-centre.vercel.app  
+
+---
+
+## 📱 App Installation & Account Setup Instructions
+
+### 1. Download & Install the Android App (`Android 7.0 – 16+`)
+1. **Download the APK:**
+   - Open https://civicconnect-gis-command-centre.vercel.app and tap **Civic Connect App Download**, or download directly from:  
+     https://civicconnect-gis-command-centre.vercel.app/CivicConnect-App.apk
+2. **Uninstall any older/debug CivicConnect build** first (if previously installed) to avoid signing-key conflicts.
+3. **Allow Unknown App Installation:**
+   - **Standard Android / Chrome / Files:** Tap the downloaded `.apk` → enable **Allow from this source** → tap **Install**.
+   - **Vivo / iQOO (V-Appstore Guard):** Open **V-Appstore → Me/Manage → Settings** → turn **OFF** *Security check / App installation scan* (or install via **Files by Google**). If Google Play Protect prompts, tap **More details → Install anyway**.
+   - **Mi / Redmi / POCO (MIUI / HyperOS):** Enable **Install unknown apps** for File Manager/Chrome, and in the **Security** app → **Settings → Security scan**, turn **OFF** *Scan before installing*.
+   - **Samsung:** Turn **OFF** *Settings → Security and privacy → Auto Blocker* before installing sideloaded APKs.
+
+### 2. Set Up Your Account in the App
+You can register/sign in using **either** method:
+
+#### Option A — Sign In with Phone Number (OTP)
+1. Tap **Sign In with Phone OTP** on the welcome screen.
+2. Enter your 10-digit Indian mobile number (`+91`) and tap **Send OTP**.
+3. Enter the 6-digit SMS code to verify *(Tip: on Android Google Messages, if you don't see the SMS in your main inbox, check **Messages → Spam & blocked** and mark it **"Not spam"**)*.
+4. Complete the **Citizen Onboarding** screen:
+   - Enter your **Full Name** and **Email Address** (required).
+   - Select your **Preferred Language** (English, Telugu, Hindi, etc.).
+   - Tap **Secure Live Location & Corporation** to lock your GPS and auto-detect your 5-tier Municipal Corporation, Zone, Circle, and Ward.
+   - Tap **Complete Profile & Continue**.
+
+#### Option B — Create Account with Email & Password
+1. Tap **Register / Create Citizen Account**.
+2. Enter your **Full Name**, **Email Address**, and a **Password** meeting all 5 rules:
+   - At least **8 characters**
+   - At least **1 uppercase letter (`A–Z`)**
+   - At least **1 lowercase letter (`a–z`)**
+   - At least **1 number (`0–9`)**
+   - At least **1 special character** (e.g., `@`, `#`, `!`, `$`)
+3. Confirm your password, accept the Terms & Privacy Notice, and tap **Create Account**.
+4. Verify your email on the **Email Verification** screen (via the confirmation link or 6-digit code sent to your inbox/Spam folder), then complete your Citizen Onboarding profile.
 
 ---
 
