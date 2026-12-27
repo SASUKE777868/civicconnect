@@ -65,7 +65,7 @@ class UserDataStore {
       final prefs = await SharedPreferences.getInstance();
       final existing = await getSavedLoginDetails();
       final merged = SavedLoginDetails(
-        uid: uid,
+        uid: uid.isNotEmpty ? uid : existing?.uid,
         phoneNumber: (phoneNumber != null && phoneNumber.isNotEmpty)
             ? phoneNumber
             : existing?.phoneNumber,

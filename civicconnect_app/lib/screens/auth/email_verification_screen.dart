@@ -2,9 +2,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../constants/app_colors.dart';
 import '../../constants/app_spacing.dart';
+import '../../services/auth_service.dart';
+import '../../services/citizen_profile_service.dart';
 import '../../services/email_verification_service.dart';
 import '../../widgets/civic_button.dart';
 import '../../widgets/civic_card.dart';
+import '../main_scaffold.dart';
+import 'citizen_onboarding_screen.dart';
+import 'welcome_auth_screen.dart';
 
 /// Screen allowing citizens to verify their email address via the official Firebase verification email link
 /// or by entering a 6-digit municipal verification code.
@@ -228,9 +233,36 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
-                onPressed: () {
+                onPressed: () async {
                   Navigator.of(ctx).pop();
-                  Navigator.of(context).pop(true);
+                  if (widget.isNewRegistration) {
+                    final user = AuthService().currentUser;
+                    bool completed = false;
+                    if (user != null) {
+                      try {
+                        completed = await CitizenProfileService()
+                            .isProfileCompletedFast(uid: user.uid);
+                      } catch (_) {}
+                    }
+                    if (!mounted) return;
+                    if (completed) {
+                      Navigator.of(context).pushAndRemoveUntil(
+                        MaterialPageRoute(builder: (_) => const MainScaffold()),
+                        (route) => false,
+                      );
+                    } else {
+                      Navigator.of(context).pushAndRemoveUntil(
+                        MaterialPageRoute(
+                          builder: (_) => CitizenOnboardingScreen(
+                            initialPhoneNumber: user?.phoneNumber,
+                          ),
+                        ),
+                        (route) => false,
+                      );
+                    }
+                  } else {
+                    Navigator.of(context).pop(true);
+                  }
                 },
                 child: const Text('Continue to App', style: TextStyle(fontWeight: FontWeight.w700)),
               ),
@@ -285,24 +317,38 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF9FAFB),
-      appBar: AppBar(
-        title: const Text('Email Verification'),
-        leading: widget.isNewRegistration
-            ? null
-            : IconButton(
-                icon: const Icon(Icons.arrow_back_rounded),
-                onPressed: () => Navigator.of(context).pop(false),
+    return PopScope(
+      canPop: !widget.isNewRegistration,
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF9FAFB),
+        appBar: AppBar(
+          title: const Text('Email Verification'),
+          automaticallyImplyLeading: !widget.isNewRegistration,
+          leading: widget.isNewRegistration
+              ? null
+              : IconButton(
+                  icon: const Icon(Icons.arrow_back_rounded),
+                  onPressed: () => Navigator.of(context).pop(false),
+                ),
+          actions: [
+            if (widget.isNewRegistration)
+              TextButton.icon(
+                onPressed: () async {
+                  await AuthService().signOut();
+                  if (!mounted) return;
+                  Navigator.of(context).pushAndRemoveUntil(
+                    MaterialPageRoute(builder: (_) => const WelcomeAuthScreen()),
+                    (route) => false,
+                  );
+                },
+                icon: const Icon(Icons.logout_rounded, size: 16, color: AppColors.primary),
+                label: const Text(
+                  'Sign Out',
+                  style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold),
+                ),
               ),
-        actions: [
-          if (widget.isNewRegistration)
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Skip', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold)),
-            ),
-        ],
-      ),
+          ],
+        ),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -708,6 +754,7 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
           ),
         ),
       ),
+    ),
     );
   }
 }

@@ -6,6 +6,7 @@ import '../../services/citizen_profile_service.dart';
 import '../../services/language_service.dart';
 import '../../services/location_service.dart';
 import '../../services/municipal_hierarchy_service.dart';
+import '../../services/user_data_store.dart';
 import '../../widgets/civic_button.dart';
 import '../../widgets/civic_card.dart';
 import '../../widgets/civic_text_field.dart';
@@ -348,6 +349,18 @@ class _CitizenOnboardingScreenState extends State<CitizenOnboardingScreen> {
       );
 
       await _profileService.saveProfile(profile, uid: user?.uid);
+      if (user != null) {
+        try {
+          await user.reload();
+        } catch (_) {}
+      }
+      await UserDataStore.saveLoginDetails(
+        uid: user?.uid ?? '',
+        phoneNumber: verifiedPhone,
+        email: emailText.isNotEmpty ? emailText : null,
+        displayName: _nameController.text.trim(),
+        authMethod: (verifiedPhone != null && verifiedPhone.isNotEmpty) ? 'phone_otp' : 'email',
+      );
 
       if (!mounted) return;
 

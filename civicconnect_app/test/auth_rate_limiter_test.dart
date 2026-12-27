@@ -23,7 +23,8 @@ void main() {
       final locked = await AuthRateLimiter.recordFailure();
       expect(locked.isBlocked, isTrue);
       expect(locked.attemptsLeft, 0);
-      expect(locked.remainingLockout.inMinutes, greaterThanOrEqualTo(14));
+      expect(locked.remainingLockout.inSeconds, greaterThanOrEqualTo(55));
+      expect(locked.remainingLockout.inSeconds, lessThanOrEqualTo(60));
 
       await AuthRateLimiter.recordSuccess();
       final cleared = await AuthRateLimiter.getStatus();

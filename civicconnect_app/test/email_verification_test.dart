@@ -128,10 +128,11 @@ void main() {
       expect(find.text('Method 2: 6-Digit Verification Code'), findsOneWidget);
       expect(find.byType(TextFormField), findsOneWidget);
 
-      // Verify button, link button, and skip button
+      // Verify button, link button, and mandatory Sign Out (no Skip allowed)
       expect(find.text('Verify 6-Digit Code'), findsOneWidget);
       expect(find.text('I\'ve Clicked the Verification Link'), findsOneWidget);
-      expect(find.text('Skip'), findsOneWidget);
+      expect(find.text('Skip'), findsNothing);
+      expect(find.text('Sign Out'), findsOneWidget);
       expect(onVerifiedCalled, isFalse);
     });
   });

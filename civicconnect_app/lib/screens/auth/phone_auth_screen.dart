@@ -135,6 +135,12 @@ class _PhoneAuthScreenState extends State<PhoneAuthScreen> {
       _formattedPhoneNumber = formatted;
     });
 
+    await UserDataStore.saveLoginDetails(
+      uid: '',
+      phoneNumber: formatted,
+      authMethod: 'phone_otp',
+    );
+
     try {
       await _authService.verifyPhoneNumber(
         phoneNumber: formatted,

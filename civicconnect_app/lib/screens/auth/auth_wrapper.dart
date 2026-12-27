@@ -7,6 +7,7 @@ import '../../services/auth_service.dart';
 import '../../services/citizen_profile_service.dart';
 import '../main_scaffold.dart';
 import 'citizen_onboarding_screen.dart';
+import 'email_verification_screen.dart';
 import 'welcome_auth_screen.dart';
 
 /// Root gatekeeper widget that routes users based on their persisted Firebase Authentication state.
@@ -28,6 +29,7 @@ class _AuthWrapperState extends State<AuthWrapper> {
   bool _isRestoringSession = true;
   bool _isCheckingProfile = false;
   bool _isProfileCompleted = false;
+  bool _needsEmailVerification = false;
   String? _checkedProfileUid;
 
   @override
@@ -109,8 +111,19 @@ class _AuthWrapperState extends State<AuthWrapper> {
       });
     }
     bool completed = false;
+    bool needsEmailVerification = false;
     try {
       completed = await _profileService.isProfileCompletedFast(uid: user.uid);
+      final isEmailAccount = (user.email != null && user.email!.isNotEmpty) &&
+          (user.phoneNumber == null || user.phoneNumber!.isEmpty);
+      if (isEmailAccount && !user.emailVerified) {
+        final profile = await _profileService
+            .getProfile(uid: user.uid)
+            .timeout(const Duration(milliseconds: 2500), onTimeout: () => null);
+        if (profile?.emailVerified != true) {
+          needsEmailVerification = true;
+        }
+      }
     } catch (_) {
       completed = false;
     }
@@ -118,6 +131,7 @@ class _AuthWrapperState extends State<AuthWrapper> {
     setState(() {
       _checkedProfileUid = user.uid;
       _isProfileCompleted = completed;
+      _needsEmailVerification = needsEmailVerification;
       _isCheckingProfile = false;
     });
   }
@@ -141,6 +155,13 @@ class _AuthWrapperState extends State<AuthWrapper> {
 
     if (_isCheckingProfile && _checkedProfileUid != user.uid) {
       return const _AuthLoadingSplashScreen();
+    }
+
+    if (_needsEmailVerification && user.email != null && user.email!.isNotEmpty) {
+      return EmailVerificationScreen(
+        email: user.email!,
+        isNewRegistration: true,
+      );
     }
 
     if (_isProfileCompleted) {

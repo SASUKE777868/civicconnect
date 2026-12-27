@@ -46,7 +46,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _loadProfile() async {
-    final profile = await _profileService.getProfile();
+    final profile = await _profileService.getProfile(uid: _authService.currentUser?.uid);
     if (mounted) {
       setState(() => _citizenProfile = profile);
     }
@@ -233,9 +233,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<User?>(
-      stream: _authService.authStateChanges,
-      builder: (context, snapshot) {
+    return AnimatedBuilder(
+      animation: LanguageService.instance,
+      builder: (context, _) {
+        return StreamBuilder<User?>(
+          stream: _authService.authStateChanges,
+          builder: (context, snapshot) {
         final user = snapshot.data ?? _authService.currentUser;
         final displayName = user?.displayName?.trim().isNotEmpty == true
             ? user!.displayName!
@@ -718,7 +721,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                       ),
                       subtitle: Text(
-                        LanguageService.instance.currentLanguage.nativeName,
+                        LanguageService.instance.currentLanguage.combinedLabel,
                         style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
                       ),
                       trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
@@ -730,6 +733,54 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         );
                         if (mounted) setState(() {});
                       },
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.md,
+                        0,
+                        AppSpacing.md,
+                        AppSpacing.md,
+                      ),
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: LanguageService.instance.supportedLanguages.map((lang) {
+                          final isSelected =
+                              LanguageService.instance.currentLanguageCode == lang.code;
+                          return ChoiceChip(
+                            label: Text(
+                              lang.combinedLabel,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                                color: isSelected ? AppColors.primary : AppColors.textPrimary,
+                              ),
+                            ),
+                            selected: isSelected,
+                            selectedColor: AppColors.primaryContainer,
+                            side: BorderSide(
+                              color: isSelected ? AppColors.primary : AppColors.border,
+                            ),
+                            visualDensity: VisualDensity.compact,
+                            onSelected: (selected) async {
+                              if (!selected) return;
+                              await LanguageService.instance.setLanguage(lang.code);
+                              if (_citizenProfile != null) {
+                                final updated = _citizenProfile!.copyWith(
+                                  preferredLanguage: lang.combinedLabel,
+                                );
+                                await _profileService.saveProfile(
+                                  updated,
+                                  uid: _authService.currentUser?.uid,
+                                );
+                                if (mounted) {
+                                  setState(() => _citizenProfile = updated);
+                                }
+                              }
+                            },
+                          );
+                        }).toList(),
+                      ),
                     ),
                     const Divider(height: 1),
                     ListTile(
@@ -767,6 +818,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ],
           ),
         );
+      },
+    );
       },
     );
   }

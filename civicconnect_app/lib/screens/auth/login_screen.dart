@@ -56,6 +56,12 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!_formKey.currentState!.validate()) return;
     if (_isLoading) return;
 
+    await UserDataStore.saveLoginDetails(
+      uid: '',
+      email: _emailController.text.trim(),
+      authMethod: 'email',
+    );
+
     final rateStatus = await AuthRateLimiter.getStatus();
     if (rateStatus.isBlocked) {
       if (mounted) {

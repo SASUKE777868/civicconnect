@@ -365,6 +365,13 @@ class CitizenProfileService {
         pincode: profile.pincode,
         latitude: profile.latitude,
         longitude: profile.longitude,
+        isLocationSecured: profile.isLocationSecured,
+        securedLocationTimestamp: profile.securedLocationTimestamp,
+        municipalCorporation: profile.municipalCorporation,
+        zonalOffice: profile.zonalOffice,
+        circleOffice: profile.circleOffice,
+        wardOffice: profile.wardOffice,
+        stateDepartment: profile.stateDepartment,
         isCompleted: true,
       ));
 
@@ -399,7 +406,7 @@ class CitizenProfileService {
               'fullName': profile.fullName.trim(),
               'phoneNumber': verifiedPhoneNumber,
               'email': profile.email?.trim().isNotEmpty == true ? profile.email!.trim() : null,
-              'emailVerified': user?.emailVerified ?? profile.emailVerified,
+              'emailVerified': (user?.emailVerified == true) || profile.emailVerified,
               'preferredLanguage': profile.preferredLanguage,
               'state': profile.state?.trim().isNotEmpty == true ? profile.state!.trim() : 'Andhra Pradesh',
               'district': profile.district?.trim().isNotEmpty == true ? profile.district!.trim() : null,
@@ -442,12 +449,18 @@ class CitizenProfileService {
 
   void _syncLanguageService(String langName) {
     try {
-      if (langName.contains('తెలుగు') || langName.toLowerCase().contains('telugu')) {
-        LanguageService.instance.setLanguage('te');
-      } else if (langName.contains('हिन्दी') || langName.toLowerCase().contains('hindi')) {
-        LanguageService.instance.setLanguage('hi');
-      } else {
-        LanguageService.instance.setLanguage('en');
+      final normalized = langName.trim().toLowerCase();
+      if (normalized.isEmpty) return;
+      for (final option in LanguageService.instance.supportedLanguages) {
+        if (normalized == option.code.toLowerCase() ||
+            normalized == option.englishName.toLowerCase() ||
+            normalized == option.nativeName.toLowerCase() ||
+            normalized == option.combinedLabel.toLowerCase() ||
+            normalized.contains(option.englishName.toLowerCase()) ||
+            normalized.contains(option.nativeName.toLowerCase())) {
+          LanguageService.instance.setLanguage(option.code);
+          return;
+        }
       }
     } catch (_) {}
   }

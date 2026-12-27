@@ -12,7 +12,7 @@ class AuthRateLimiter {
 
   static const int maxAttempts = 5;
   static const Duration windowDuration = Duration(minutes: 10);
-  static const Duration lockoutDuration = Duration(minutes: 15);
+  static const Duration lockoutDuration = Duration(minutes: 1);
 
   static const String _attemptsKey = 'cc_auth_rl_attempts_v1';
   static const String _lockedUntilKey = 'cc_auth_rl_locked_until_v1';
