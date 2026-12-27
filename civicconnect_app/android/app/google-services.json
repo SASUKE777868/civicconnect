@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "105675815790",
+    "project_id": "civiccoonect",
+    "storage_bucket": "civiccoonect.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:105675815790:android:4de30ba4007dc8ab769f7f",
+        "android_client_info": {
+          "package_name": "com.civicconnect.civicconnect_app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "105675815790-s0a0q610u0j7liccf92c1vnfo5ub7sr2.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.civicconnect.civicconnect_app",
+            "certificate_hash": "446d2b77a2abed349f7fb48ccafc88a39b9bc8ea"
+          }
+        },
+        {
+          "client_id": "105675815790-h16ki5lv6osi5fan0t505glp0d48kls9.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB7FLS8cKnj6MFafGRkf3NgeWRmsb68SAE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "105675815790-h16ki5lv6osi5fan0t505glp0d48kls9.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
