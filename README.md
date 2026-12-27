@@ -396,3 +396,9 @@ It contains:
 - **Department:** Computer Science & Engineering / Information Technology  
 - **Academic Year:** 2024 – 2026  
 - **Mentorship:** Guided by Department Project Review Committee & Municipal Field Mentors  
+
+---
+
+## 📄 License
+This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
+
