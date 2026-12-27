@@ -5,6 +5,7 @@
 > **Target Audience:** College Review Committee, Project Guides, Municipal Evaluators, and Developers  
 > **Repository:** https://github.com/SASUKE777868/civicconnect  
 > **Live Web Portal & APK Download:** https://civicconnect-gis-command-centre.vercel.app  
+> **Team & Contributions (4 Students):** See [TEAM_CONTRIBUTIONS.md](TEAM_CONTRIBUTIONS.md) for team-wise commits, role ownership, and individual deliverables.  
 
 ---
 
