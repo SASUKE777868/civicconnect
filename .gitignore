@@ -1,0 +1,37 @@
+# OS & IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.iml
+
+# Secrets & Keystores (never commit signing keys or env secrets)
+*.keystore
+*.jks
+key.properties
+.env
+.env.local
+.env.*.local
+
+# Build & Package Artifacts
+apks/
+*.apk
+*.aab
+*.log
+
+# Flutter / Dart
+**/build/
+**/.dart_tool/
+**/.flutter-plugins
+**/.flutter-plugins-dependencies
+**/android/.gradle/
+**/android/.kotlin/
+**/android/local.properties
+**/ios/Pods/
+**/ios/.symlinks/
+
+# Node / Vite / Vercel
+**/node_modules/
+**/dist/
+**/.vercel/
+**/*.tsbuildinfo
