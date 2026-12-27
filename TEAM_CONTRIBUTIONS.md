@@ -29,6 +29,9 @@
 | `a248495` | `production` | Web Portal | `feat(web): add GIS Command Centre, live tracking, and compact CivicAI assistant panel` |
 | `a086e11` | `production` | Setup Docs | `docs: add app installation and account setup instructions at top of README` |
 | `6edb640` | `production` | Team Docs | `docs: add 4-student team-wise commits and contribution document` |
+| `a14d50b` | `production` | Team Links | `docs: add verified GitHub profiles for all 4 students and project guide` |
+| `8dd0b33` | `production` | Auth & Profile | `Fix profile sync, language settings, mandatory email verification, 1m rate limit, and saved login details` |
+| `5acfc93` | `production` | License | `chore: add MIT License` |
 
 ---
 
