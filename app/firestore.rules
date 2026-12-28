@@ -1,0 +1,304 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: complaints
+    // Document ID: {complaintId} (deterministic idempotency key or auto-ID)
+    // Fields:
+    //   - citizenUid: string (required, immutable, must match creator UID)
+    //   - category: string (required, one of 7 civic categories)
+    //   - title: string (required, 1..200 chars)
+    //   - description: string (required, 1..2000 chars)
+    //   - status: string (required, starts as 'submitted')
+    //   - locationSource: string (required, 'gps' | 'manual' | 'none')
+    //   - latitude: number (optional, -90.0..90.0)
+    //   - longitude: number (optional, -180.0..180.0)
+    //   - imagePath: string (optional, scoped to complaint_images/{uid}/...)
+    //   - statusHistory: list (optional, max 100 entries)
+    //   - isUrgent, streetAddress, landmark, area, pincode, createdAt, updatedAt,
+    //     assigned*, authorityNotes, resolution*, duplicate*, verifiedBy,
+    //     citizenConfirmed, citizenFeedback, citizenConfirmedAt (optional)
+    //
+    // Collection: notifications
+    // Document ID: {notificationId}
+    // Fields:
+    //   - complaintId: string (required, 1..128 chars)
+    //   - citizenUid: string (required, immutable, 1..128 chars)
+    //   - title: string (required, 1..200 chars)
+    //   - status: string (required, 1..50 chars)
+    //   - message: string (required, 1..500 chars)
+    //   - updatedBy: string (optional, <= 128 chars)
+    //   - read: bool (required)
+    //   - createdAt: timestamp (required, immutable)
+    //
+    // Collection: users
+    // Document ID: {userId} (Firebase Auth UID)
+    // Fields:
+    //   - uid, fullName, phoneNumber, email, emailVerified, preferredLanguage,
+    //     state, district, city, ward, locality, address, pincode, latitude,
+    //     longitude, profileCompleted, isProfileCompleted, updatedAt
+    //   - role: string (immutable for non-staff; defaults to 'citizen')
+    //   - isAdmin: bool (must be false for self-writes)
+    //
+    // Subcollection: users/{userId}/fcm_tokens/{tokenId}
+    //   - token, platform, updatedAt
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null && request.auth.uid != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isStaff() {
+      return isAuthenticated() && (
+        request.auth.token.role in ['sys_admin', 'muni_admin', 'dept_supervisor', 'field_officer'] ||
+        (
+          exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['sys_admin', 'muni_admin', 'dept_supervisor', 'field_officer']
+        )
+      );
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidComplaintCategory(category) {
+      return category in [
+        'road_pothole',
+        'garbage',
+        'water_supply',
+        'drainage',
+        'street_light',
+        'traffic',
+        'other'
+      ];
+    }
+
+    function isValidComplaintStatus(status) {
+      return status in [
+        'submitted',
+        'under_review',
+        'assigned',
+        'in_progress',
+        'resolved',
+        'rejected',
+        'closed'
+      ];
+    }
+
+    function isValidComplaintCreate(data) {
+      return isOwner(data.citizenUid)
+        && data.status == 'submitted'
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 200
+        && data.description is string
+        && data.description.size() >= 1
+        && data.description.size() <= 2000
+        && isValidComplaintCategory(data.category)
+        && data.locationSource in ['gps', 'manual', 'none']
+        && (
+          !('latitude' in data) ||
+          (data.latitude is number && data.latitude >= -90.0 && data.latitude <= 90.0)
+        )
+        && (
+          !('longitude' in data) ||
+          (data.longitude is number && data.longitude >= -180.0 && data.longitude <= 180.0)
+        )
+        && (
+          !('imagePath' in data) ||
+          (
+            data.imagePath is string &&
+            data.imagePath.size() <= 500 &&
+            data.imagePath.matches('^complaint_images/' + request.auth.uid + '/.*')
+          )
+        )
+        && (
+          !('statusHistory' in data) ||
+          (data.statusHistory is list && data.statusHistory.size() <= 100)
+        );
+    }
+
+    function isValidStaffComplaintUpdate(data) {
+      return isStaff()
+        && (!('citizenUid' in data) || data.citizenUid == resource.data.citizenUid)
+        && isValidComplaintStatus(data.status)
+        && (
+          !('title' in data) ||
+          (data.title is string && data.title.size() >= 1 && data.title.size() <= 200)
+        )
+        && (
+          !('description' in data) ||
+          (data.description is string && data.description.size() >= 1 && data.description.size() <= 2000)
+        );
+    }
+
+    function isValidCitizenConfirmationUpdate(data) {
+      return isOwner(resource.data.citizenUid)
+        && resource.data.status == 'resolved'
+        && data.status in ['closed', 'in_progress']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status',
+          'citizenConfirmed',
+          'citizenFeedback',
+          'citizenConfirmedAt',
+          'updatedAt',
+          'statusHistory'
+        ])
+        && data.citizenConfirmed is bool
+        && (
+          !('citizenFeedback' in data) ||
+          (data.citizenFeedback is string && data.citizenFeedback.size() <= 1000)
+        )
+        && (
+          !('statusHistory' in data) ||
+          (data.statusHistory is list && data.statusHistory.size() <= 100)
+        );
+    }
+
+    function isValidNotification(data) {
+      return hasRequiredFields([
+          'complaintId',
+          'citizenUid',
+          'title',
+          'status',
+          'message',
+          'read',
+          'createdAt'
+        ])
+        && hasOnlyAllowedFields([
+          'complaintId',
+          'citizenUid',
+          'title',
+          'status',
+          'message',
+          'updatedBy',
+          'read',
+          'createdAt'
+        ])
+        && data.complaintId is string
+        && data.complaintId.size() >= 1
+        && data.complaintId.size() <= 128
+        && data.citizenUid is string
+        && data.citizenUid.size() >= 1
+        && data.citizenUid.size() <= 128
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 200
+        && data.status is string
+        && data.status.size() >= 1
+        && data.status.size() <= 50
+        && data.message is string
+        && data.message.size() >= 1
+        && data.message.size() <= 500
+        && (
+          !('updatedBy' in data) ||
+          (data.updatedBy is string && data.updatedBy.size() <= 128)
+        )
+        && data.read is bool
+        && data.createdAt is timestamp;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Complaints Collection
+    match /complaints/{complaintId} {
+      // 1. Read: Citizen reads own complaint, OR authorized municipal staff
+      allow read: if isAuthenticated() && (
+        resource == null ||
+        isOwner(resource.data.citizenUid) ||
+        isStaff()
+      );
+
+      // 2. Create: Citizen creates own complaint starting as 'submitted'
+      allow create: if isAuthenticated() && isValidComplaintCreate(request.resource.data);
+
+      // 3. Update: Authorized municipal staff OR citizen confirming/reopening a resolved ticket
+      allow update: if isAuthenticated() && (
+        isValidStaffComplaintUpdate(request.resource.data) ||
+        isValidCitizenConfirmationUpdate(request.resource.data)
+      );
+
+      // 4. Delete: Prevent deletion of canonical complaint records
+      allow delete: if false;
+    }
+
+    // Citizen Notifications Collection
+    match /notifications/{notificationId} {
+      // 1. Read: Citizen reads their own notifications, OR authorized municipal staff
+      allow read: if isAuthenticated() && (
+        isOwner(resource.data.citizenUid) ||
+        isStaff()
+      );
+
+      // 2. Create: Citizen creates notifications for their own UID, OR staff creates for any citizen
+      allow create: if isAuthenticated()
+        && (isOwner(request.resource.data.citizenUid) || isStaff())
+        && isValidNotification(request.resource.data);
+
+      // 3. Update: Citizen can mark own notification as read; staff can update valid notifications
+      allow update: if isAuthenticated() && (
+        (
+          isOwner(resource.data.citizenUid) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']) &&
+          request.resource.data.read is bool
+        ) ||
+        (
+          isStaff() &&
+          areImmutableFieldsUnchanged(['citizenUid', 'complaintId', 'createdAt']) &&
+          isValidNotification(request.resource.data)
+        )
+      );
+
+      // 4. Delete: Prevent deletion of notification audit records
+      allow delete: if false;
+    }
+
+    // Citizen and Staff Profiles
+    match /users/{userId} {
+      // 1. Read: Owner can read their own profile, or staff can read for routing/contact
+      allow read: if isOwner(userId) || isStaff();
+
+      // 2. Create / Update:
+      //    - Must be authenticated as the owner
+      //    - Ordinary users cannot grant themselves staff roles
+      allow create, update: if isOwner(userId)
+        && (!('role' in request.resource.data) || request.resource.data.role == (resource == null ? 'citizen' : resource.data.role))
+        && (!('isAdmin' in request.resource.data) || request.resource.data.isAdmin == false);
+
+      allow delete: if false;
+
+      match /fcm_tokens/{tokenId} {
+        allow read, write: if isOwner(userId);
+      }
+    }
+  }
+}
